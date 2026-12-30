@@ -1,0 +1,1631 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>VPS Pulse</title>
+<style>
+  @property --ambient {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: oklch(0.76 0.17 152);
+  }
+
+  @layer reset, tokens, base, layout, instrument, modal, motion;
+
+  @layer reset {
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+  }
+
+  @layer tokens {
+    :root {
+      color-scheme: dark;
+      --bg-void: oklch(0.115 0.006 260);
+      --bg-elevated: oklch(0.155 0.007 260 / 0.72);
+      --bg-well: oklch(0.10 0.006 260 / 0.65);
+      --hairline: color-mix(in oklch, white 9%, transparent);
+      --hairline-hi: color-mix(in oklch, white 16%, transparent);
+      --ink-1: oklch(0.96 0.004 260);
+      --ink-2: oklch(0.70 0.010 260);
+      --ink-3: oklch(0.49 0.010 260);
+      --ok: oklch(0.77 0.18 150);
+      --warn: oklch(0.80 0.16 74);
+      --bad: oklch(0.67 0.21 25);
+      --accent: oklch(0.74 0.14 235);
+      --radius-xl: 26px;
+      --radius-md: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  @layer base {
+    body {
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(900px 520px at 16% -8%, oklch(0.32 0.06 155 / 0.18), transparent 65%),
+        radial-gradient(840px 460px at 88% 2%, oklch(0.30 0.06 245 / 0.16), transparent 64%),
+        var(--bg-void);
+      color: var(--ink-1);
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1, "cv11" 1;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(color-mix(in oklch, white 5%, transparent) 0.6px, transparent 0.6px);
+      background-size: 24px 24px;
+      opacity: 0.18;
+      mask-image: linear-gradient(to bottom, black, transparent 78%);
+    }
+  }
+
+  @layer layout {
+    .shell {
+      position: relative;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 24px 40px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px 16px;
+      padding: 6px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    .brand .sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      letter-spacing: 0.01em;
+    }
+
+    .demo-badge {
+      display: none;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--warn);
+      background: color-mix(in oklch, var(--warn) 14%, transparent);
+      border: 1px solid color-mix(in oklch, var(--warn) 35%, transparent);
+    }
+
+    .demo-badge.show { display: inline-flex; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .clock {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      margin-right: 4px;
+    }
+
+    .seg {
+      position: relative;
+      display: inline-grid;
+      grid-auto-flow: column;
+      background: color-mix(in oklch, white 5%, transparent);
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      padding: 3px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .seg button {
+      position: relative;
+      z-index: 1;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.25s var(--ease-apple);
+    }
+
+    .seg button[aria-pressed="true"] {
+      color: var(--ink-1);
+      background: color-mix(in oklch, white 13%, transparent);
+      box-shadow: inset 0 0.5px 0 color-mix(in oklch, white 28%, transparent);
+    }
+
+    .icon-btn {
+      appearance: none;
+      min-width: 32px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: color-mix(in oklch, white 5%, transparent);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      transition: color 0.2s, border-color 0.2s, transform 0.3s var(--ease-apple);
+    }
+
+    .icon-btn:hover {
+      color: var(--ink-1);
+      border-color: var(--hairline-hi);
+    }
+
+    .icon-btn.spinning svg {
+      animation: spin 0.9s linear infinite;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 540px) {
+      .grid { grid-template-columns: 1fr; }
+      .shell { padding: 18px 14px 28px; }
+    }
+  }
+
+  @layer instrument {
+    .vp {
+      --ambient: var(--ok);
+      position: relative;
+      border-radius: var(--radius-xl);
+      padding: 24px 24px 20px;
+      background:
+        radial-gradient(420px 220px at 14% 0%, color-mix(in oklch, var(--ambient) 12%, transparent), transparent 70%),
+        var(--bg-elevated);
+      border: 1px solid var(--hairline);
+      box-shadow:
+        inset 0 1px 0 color-mix(in oklch, white 13%, transparent),
+        0 28px 60px -30px oklch(0 0 0 / 0.85);
+      backdrop-filter: blur(28px) saturate(145%);
+      -webkit-backdrop-filter: blur(28px) saturate(145%);
+      display: grid;
+      gap: 20px;
+      transition: --ambient 0.6s var(--ease-apple), border-color 0.35s var(--ease-apple);
+    }
+
+    .vp[data-state="warn"] { --ambient: var(--warn); }
+    .vp[data-state="bad"]  { --ambient: var(--bad); }
+    .vp[data-state="idle"] { --ambient: oklch(0.62 0.008 260); }
+
+    .vp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .vp-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--ambient);
+      box-shadow: 0 0 12px color-mix(in oklch, var(--ambient) 75%, transparent);
+      flex: none;
+    }
+
+    .vp-name {
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .ip-val {
+      display: inline-block;
+      transition: filter 0.25s var(--ease-apple), opacity 0.25s var(--ease-apple);
+    }
+
+    .ip-val.masked {
+      filter: blur(4.5px);
+      opacity: 0.55;
+      user-select: none;
+      -webkit-user-select: none;
+      padding: 0 3px;
+      border-radius: 5px;
+      background: color-mix(in oklch, white 8%, transparent);
+    }
+
+    .vp-meta {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: color-mix(in oklch, white 4%, transparent);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 168px 1fr;
+      align-items: end;
+      gap: 18px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: var(--bg-well);
+      border: 1px solid color-mix(in oklch, white 6%, transparent);
+      box-shadow: inset 0 1px 0 color-mix(in oklch, black 35%, transparent);
+    }
+
+    .hero-kicker {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-bottom: 6px;
+      letter-spacing: 0.01em;
+    }
+
+    .hero-num {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      line-height: 0.96;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-num strong {
+      font-size: 54px;
+      font-weight: 600;
+      color: var(--ink-1);
+    }
+
+    .hero-num span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+
+    .hero-sub {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 88px;
+      width: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .chart-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chart-tip {
+      position: absolute;
+      top: -6px;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      opacity: 0;
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: oklch(0.18 0.008 260 / 0.92);
+      border: 1px solid var(--hairline-hi);
+      box-shadow: 0 10px 26px -10px oklch(0 0 0 / 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--ink-1);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: opacity 0.14s ease;
+      z-index: 10;
+    }
+
+    .chart-tip.show { opacity: 1; }
+    .chart-tip b { font-weight: 600; }
+    .chart-tip .muted { color: var(--ink-3); margin-right: 6px; font-family: var(--font-mono); font-size: 10.5px; }
+    .chart-tip .loss-bad { color: var(--bad); font-weight: 600; }
+    .chart-tip .loss-warn { color: var(--warn); font-weight: 600; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      padding: 0 2px;
+    }
+
+    @media (max-width: 540px) {
+      .hero { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .m-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-bottom: 7px;
+    }
+
+    .m-label b {
+      font-weight: 600;
+      color: var(--ink-1);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar {
+      height: 3px;
+      border-radius: 999px;
+      background: color-mix(in oklch, white 8%, transparent);
+      overflow: hidden;
+      margin-bottom: 7px;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      background: var(--tone, var(--ok));
+      transition: width 0.55s var(--ease-apple);
+    }
+
+    .m-sub {
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .isp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .isp-grid { grid-template-columns: 1fr; }
+    }
+
+    .isp-panel {
+      border-radius: 16px;
+      padding: 13px 14px;
+      background: var(--bg-well);
+      border: 1px solid color-mix(in oklch, white 6%, transparent);
+      display: grid;
+      gap: 10px;
+    }
+
+    .isp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .isp-row { display: grid; gap: 5px; }
+
+    .isp-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .isp-row-top .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-2);
+    }
+
+    .isp-row-top .tag s {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--c);
+      display: inline-block;
+    }
+
+    .isp-row-top b {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-1);
+    }
+
+    .ticks {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 2.5px;
+      height: 11px;
+    }
+
+    .ticks span {
+      border-radius: 2px;
+      background: color-mix(in oklch, white 7%, transparent);
+      transition: background 0.35s var(--ease-apple);
+    }
+
+    .ticks span.ok { background: color-mix(in oklch, var(--ok) 82%, transparent); }
+    .ticks span.warn { background: color-mix(in oklch, var(--warn) 88%, transparent); }
+    .ticks span.bad { background: color-mix(in oklch, var(--bad) 92%, transparent); }
+
+    .vp-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding-top: 12px;
+      border-top: 1px solid color-mix(in oklch, white 6%, transparent);
+      font-size: 11px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .svc-list { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    .svc {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-2);
+    }
+
+    .svc i {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--ink-3);
+    }
+
+    .svc.on i { background: var(--ok); }
+    .svc.off i { background: var(--bad); }
+
+    .global-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 4px 6px 0;
+      font-size: 11px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .setup-card {
+      grid-column: 1 / -1;
+      border-radius: var(--radius-xl);
+      padding: 42px 28px;
+      text-align: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--hairline);
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+    }
+
+    .setup-card h2 { font-size: 18px; font-weight: 600; }
+    .setup-card p { font-size: 13px; color: var(--ink-2); max-width: 520px; line-height: 1.6; }
+    .setup-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+  }
+
+  @layer modal {
+    .btn {
+      appearance: none;
+      border: 1px solid var(--hairline-hi);
+      background: color-mix(in oklch, white 8%, transparent);
+      color: var(--ink-1);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .btn:hover { background: color-mix(in oklch, white 14%, transparent); }
+    .btn.primary {
+      background: color-mix(in oklch, var(--ok) 22%, transparent);
+      border-color: color-mix(in oklch, var(--ok) 45%, transparent);
+      color: var(--ink-1);
+    }
+    .btn.primary:hover { background: color-mix(in oklch, var(--ok) 32%, transparent); }
+    .btn.danger {
+      color: var(--bad);
+      border-color: color-mix(in oklch, var(--bad) 35%, transparent);
+    }
+    .btn.sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: oklch(0 0 0 / 0.62);
+      backdrop-filter: blur(10px);
+      display: none;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      width: min(720px, 100%);
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      background: oklch(0.15 0.007 260);
+      border: 1px solid var(--hairline-hi);
+      box-shadow: 0 32px 80px -20px oklch(0 0 0 / 0.9);
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-head h2 { font-size: 16px; font-weight: 600; }
+
+    .cfg-section {
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--bg-well);
+      border: 1px solid var(--hairline);
+      display: grid;
+      gap: 12px;
+    }
+
+    .cfg-section h3 {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .field { display: grid; gap: 4px; }
+    .field label { font-size: 11px; color: var(--ink-3); }
+    .field input, .field select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background: oklch(0.12 0.006 260);
+      color: var(--ink-1);
+      font: inherit;
+      font-size: 12.5px;
+    }
+
+    .node-item {
+      border-radius: 12px;
+      padding: 12px;
+      background: color-mix(in oklch, white 3%, transparent);
+      border: 1px solid var(--hairline);
+      display: grid;
+      gap: 10px;
+    }
+
+    .node-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .ssh-list { display: grid; gap: 6px; }
+    .ssh-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: color-mix(in oklch, white 4%, transparent);
+      font-size: 12px;
+    }
+    .ssh-row code { font-family: var(--font-mono); color: var(--ink-2); font-size: 11.5px; }
+    .modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .status-msg { font-size: 12px; color: var(--ink-2); }
+  }
+
+  @layer motion {
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <h1>VPS Pulse</h1>
+      <span class="sub">Zero-Agent · 127.0.0.1 Only</span>
+      <span class="demo-badge" id="demo-badge">DEMO</span>
+    </div>
+    <div class="controls">
+      <span class="clock" id="clock">--:--</span>
+      <div class="seg" role="group" aria-label="View mode">
+        <button id="btn-now" aria-pressed="true"></button>
+        <button id="btn-peak" aria-pressed="false"></button>
+      </div>
+      <button class="icon-btn" id="btn-lang" title="Switch language">EN</button>
+      <button class="icon-btn" id="btn-eye" aria-pressed="false">
+        <svg id="eye-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+          <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-refresh">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <footer class="global-foot">
+    <span id="baseline-note"></span>
+    <span id="foot-right"></span>
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modal-title"></h2>
+      <button class="btn sm" id="btn-close-modal">✕</button>
+    </div>
+
+    <div class="cfg-section" id="ssh-import-section">
+      <h3>
+        <span id="ssh-import-title"></span>
+        <button class="btn sm" id="btn-scan-ssh"></button>
+      </h3>
+      <div class="ssh-list" id="ssh-list"></div>
+    </div>
+
+    <div class="cfg-section">
+      <h3 id="global-cfg-title"></h3>
+      <div class="form-grid">
+        <div class="field">
+          <label id="lbl-poll"></label>
+          <input id="cfg-poll" type="number" min="10" max="3600" />
+        </div>
+        <div class="field">
+          <label id="lbl-preset"></label>
+          <select id="cfg-preset">
+            <option value="cn-tri">China Tri-ISP (CT / CU / CM)</option>
+            <option value="cn-north">China North Tri-ISP</option>
+            <option value="global">Global (CF / Google / Quad9)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="lbl-base-host"></label>
+          <input id="cfg-base-host" type="text" placeholder="1.1.1.1" />
+        </div>
+        <div class="field">
+          <label id="lbl-bind-ip"></label>
+          <input id="cfg-bind-ip" type="text" placeholder="Auto" />
+        </div>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <h3>
+        <span id="nodes-cfg-title"></span>
+        <button class="btn sm" id="btn-add-node"></button>
+      </h3>
+      <div id="nodes-editor" style="display:grid;gap:10px;"></div>
+    </div>
+
+    <div class="modal-foot">
+      <span class="status-msg" id="modal-status"></span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="btn-cancel-modal"></button>
+        <button class="btn primary" id="btn-save-config"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  zh: {
+    now: "现在",
+    peak: "晚高峰",
+    eyeTitle: "显示 / 隐藏 IP",
+    settingsTitle: "节点与设置",
+    refreshTitle: "立即采样",
+    footRight: (sec) => `无 VPS 探针 · 零新增端口 · 每 ${sec}s 采样`,
+    baselineWait: (lbl) => `基线 ${lbl}：等待采样`,
+    baselineFmt: (lbl, avg, loss, ipHtml) => `基线 ${lbl} ${avg} ms · ${loss}% 丢包 · 本机 ${ipHtml}`,
+    onlineH: (h) => `在线 ${h} h`,
+    sshFail: "SSH 超时",
+    sshOff: "仅延迟模式",
+    sampling: "采样中",
+    directKicker: (mode, port) => `直连 ${mode === "tcp" ? `TCP:${port}` : "ICMP"}`,
+    peakKicker: (h1, h2, cnt) => `晚高峰 ${h1}–${h2}h（${cnt ? cnt + " 次" : "暂无记录"}）`,
+    peakSub: (max, loss) => `峰值 ${max} · 丢包 ${loss}`,
+    timeout: "超时",
+    cpu: "CPU",
+    mem: "内存",
+    disk: "硬盘",
+    live: "实时",
+    coresLoad: (c, l) => `${c} 核 · 负载 ${l}`,
+    ispLat: "回程延迟",
+    ispLoss: "回程丢包",
+    samplesUnit: (n) => `${n} 采样`,
+    waitSsh: "等待 SSH",
+    totalTraffic: (rx, tx) => `累计 ↓ ${rx} · ↑ ${tx}`,
+    emptyTitle: "还没有配置任何 VPS",
+    emptyDesc: "VPS Pulse 不会在你的服务器安装任何探针。直接扫描本机 ~/.ssh/config 一键导入，或手动添加节点即可开始监控。",
+    btnSetup: "配置节点 / 导入 SSH",
+    modalTitle: "节点与监控设置",
+    sshImportTitle: "从本机 ~/.ssh/config 快速导入",
+    scanSsh: "重新扫描",
+    sshNone: "未在 ~/.ssh/config 中发现可导入的远程主机",
+    addBtn: "+ 导入",
+    addedBtn: "已添加",
+    globalCfg: "全局设置",
+    pollSec: "采样间隔 (秒)",
+    ispPreset: "回程探测目标预设",
+    baseHost: "基线目标 IP",
+    bindIp: "绑定源 IP (可选)",
+    nodesCfg: "VPS 节点列表",
+    addNode: "+ 添加节点",
+    remove: "删除",
+    cancel: "取消",
+    save: "保存并立即采样",
+    saved: "已保存配置，正在采样...",
+    demoReadonly: "演示模式下配置只读。请去掉 --demo 后运行以管理真实节点。",
+    fName: "名称",
+    fHost: "主机 IP / 域名",
+    fSub: "副标题 (地区/套餐)",
+    fMode: "探测方式",
+    fPort: "TCP 端口",
+    fSshUser: "SSH 用户",
+    fSshPort: "SSH 端口",
+    fSvcs: "监控服务 (逗号分隔)",
+    fSshEn: "启用 SSH 采集",
+  },
+  en: {
+    now: "Live",
+    peak: "Peak",
+    eyeTitle: "Show / Hide IPs",
+    settingsTitle: "Nodes & Settings",
+    refreshTitle: "Probe Now",
+    footRight: (sec) => `Zero VPS Agents · Zero Open Ports · Every ${sec}s`,
+    baselineWait: (lbl) => `Baseline ${lbl}: waiting…`,
+    baselineFmt: (lbl, avg, loss, ipHtml) => `Baseline ${lbl} ${avg} ms · ${loss}% loss · Local ${ipHtml}`,
+    onlineH: (h) => `Up ${h} h`,
+    sshFail: "SSH Failed",
+    sshOff: "Probe Only",
+    sampling: "Sampling",
+    directKicker: (mode, port) => `Direct ${mode === "tcp" ? `TCP:${port}` : "ICMP"}`,
+    peakKicker: (h1, h2, cnt) => `Peak ${h1}–${h2}h (${cnt ? cnt + " pts" : "no data"})`,
+    peakSub: (max, loss) => `Max ${max} · Loss ${loss}`,
+    timeout: "Timeout",
+    cpu: "CPU",
+    mem: "Mem",
+    disk: "Disk",
+    live: "Live",
+    coresLoad: (c, l) => `${c}c · load ${l}`,
+    ispLat: "Return Latency",
+    ispLoss: "Return Loss",
+    samplesUnit: (n) => `${n} pts`,
+    waitSsh: "Waiting SSH",
+    totalTraffic: (rx, tx) => `Total ↓ ${rx} · ↑ ${tx}`,
+    emptyTitle: "No VPS Nodes Configured Yet",
+    emptyDesc: "VPS Pulse installs zero agents on your servers. Import hosts from your local ~/.ssh/config in one click, or add a node manually.",
+    btnSetup: "Configure Nodes / Import SSH",
+    modalTitle: "Nodes & Settings",
+    sshImportTitle: "Quick Import from ~/.ssh/config",
+    scanSsh: "Rescan",
+    sshNone: "No importable remote hosts found in ~/.ssh/config",
+    addBtn: "+ Import",
+    addedBtn: "Added",
+    globalCfg: "Global Settings",
+    pollSec: "Poll Interval (sec)",
+    ispPreset: "Return-Route Preset",
+    baseHost: "Baseline Host",
+    bindIp: "Bind Source IP (optional)",
+    nodesCfg: "VPS Nodes",
+    addNode: "+ Add Node",
+    remove: "Remove",
+    cancel: "Cancel",
+    save: "Save & Probe",
+    saved: "Saved! Probing now…",
+    demoReadonly: "Read-only in demo mode. Run without --demo to configure your own servers.",
+    fName: "Name",
+    fHost: "Host / IP",
+    fSub: "Subtitle (Region / Plan)",
+    fMode: "Probe Mode",
+    fPort: "TCP Port",
+    fSshUser: "SSH User",
+    fSshPort: "SSH Port",
+    fSvcs: "Systemd Services (comma-separated)",
+    fSshEn: "Enable SSH Telemetry",
+  },
+};
+
+let lang = localStorage.getItem("vps-pulse-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
+let mode = "now";
+let showIPs = false;
+let latest = null;
+let editConfig = null;
+let sshHosts = [];
+let ispPresets = {};
+
+const t = () => I18N[lang] || I18N.en;
+
+const esc = (s) =>
+  String(s ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
+const maskIP = (ip) =>
+  showIPs
+    ? `<span class="ip-val">${esc(ip || "--")}</span>`
+    : `<span class="ip-val masked" aria-hidden="true">000.00.00.000</span>`;
+
+const ISP_PALETTE = [
+  "oklch(0.72 0.16 250)",
+  "oklch(0.79 0.16 65)",
+  "oklch(0.74 0.16 305)",
+  "oklch(0.75 0.16 175)",
+];
+
+const fmtRate = (bps) => {
+  if (bps == null) return "--";
+  if (bps >= 1048576) return (bps / 1048576).toFixed(1) + " MB/s";
+  if (bps >= 1024) return (bps / 1024).toFixed(1) + " KB/s";
+  return Math.round(bps) + " B/s";
+};
+
+const fmtBytes = (b) => {
+  if (b == null) return "--";
+  if (b >= 1e9) return (b / 1e9).toFixed(2) + " GB";
+  if (b >= 1e6) return (b / 1e6).toFixed(1) + " MB";
+  return (b / 1e3).toFixed(0) + " KB";
+};
+
+const fmtTime = (ts) => {
+  if (!ts) return "--:--";
+  const d = new Date(ts * 1000);
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+};
+
+function stateOf(loss, avg, hasData = true) {
+  if (!hasData) return "idle";
+  if (avg == null || loss >= 10) return "bad";
+  if (loss > 0 || avg >= 260) return "warn";
+  return "ok";
+}
+
+function applyStaticLabels() {
+  const L = t();
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.getElementById("btn-now").textContent = L.now;
+  document.getElementById("btn-peak").textContent = L.peak;
+  document.getElementById("btn-lang").textContent = lang === "zh" ? "EN" : "中文";
+  document.getElementById("btn-eye").title = L.eyeTitle;
+  document.getElementById("btn-settings").title = L.settingsTitle;
+  document.getElementById("btn-refresh").title = L.refreshTitle;
+}
+
+const chartStore = new Map();
+
+function drawSpline(canvas, series, colorVar, hoverIdx = -1) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (!w || !h) return;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  const values = series.map((s) => s.probe?.avg ?? null);
+  const valid = values.filter((v) => v != null);
+  if (valid.length === 0) return;
+
+  const padY = 10;
+  const padX = 4;
+  const usableW = Math.max(1, w - padX * 2);
+  const mn = Math.min(...valid) * 0.94;
+  const mx = Math.max(...valid) * 1.04;
+  const span = Math.max(8, mx - mn);
+
+  const coords = values.map((v, i) => {
+    const x = values.length === 1 ? w / 2 : padX + (i / (values.length - 1)) * usableW;
+    if (v == null) return null;
+    const y = padY + (1 - (v - mn) / span) * (h - padY * 2);
+    return { x, y, i, s: series[i] };
+  });
+  const pts = coords.filter(Boolean);
+
+  if (pts.length === 1) {
+    ctx.fillStyle = colorVar;
+    ctx.beginPath();
+    ctx.arc(pts[0].x, pts[0].y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    return { coords, w };
+  }
+
+  const line = new Path2D();
+  line.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const cx = (prev.x + curr.x) / 2;
+    line.bezierCurveTo(cx, prev.y, cx, curr.y, curr.x, curr.y);
+  }
+
+  const fill = new Path2D(line);
+  fill.lineTo(pts[pts.length - 1].x, h);
+  fill.lineTo(pts[0].x, h);
+  fill.closePath();
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, colorVar.replace(")", " / 0.24)"));
+  grad.addColorStop(1, colorVar.replace(")", " / 0.0)"));
+  ctx.fillStyle = grad;
+  ctx.fill(fill);
+
+  ctx.strokeStyle = colorVar;
+  ctx.lineWidth = 1.75;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.stroke(line);
+
+  if (hoverIdx < 0) {
+    const last = pts[pts.length - 1];
+    ctx.fillStyle = colorVar;
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const hit = coords[hoverIdx];
+    if (hit) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hit.x, 2);
+      ctx.lineTo(hit.x, h - 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = colorVar.replace(")", " / 0.28)");
+      ctx.beginPath();
+      ctx.arc(hit.x, hit.y, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(hit.x, hit.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = colorVar;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+  return { coords, w };
+}
+
+function attachChartScrub(wrap, nodeId) {
+  const canvas = wrap.querySelector("canvas");
+  const tip = wrap.querySelector(".chart-tip");
+  if (!canvas || !tip) return;
+
+  const update = (clientX) => {
+    const meta = chartStore.get(nodeId);
+    if (!meta || !meta.series.length) return;
+    const rect = wrap.getBoundingClientRect();
+    const rx = Math.max(0, Math.min(rect.width, clientX - rect.left));
+    const idx = meta.series.length === 1
+      ? 0
+      : Math.round((rx / rect.width) * (meta.series.length - 1));
+    const clamped = Math.max(0, Math.min(meta.series.length - 1, idx));
+    const s = meta.series[clamped];
+    const drawn = drawSpline(canvas, meta.series, meta.stroke, clamped);
+    const hit = drawn?.coords?.[clamped];
+    const xPos = hit ? hit.x : rx;
+
+    const p = s?.probe || {};
+    const tStr = fmtTime(s?.ts);
+    const avgTxt = p.avg != null ? `${p.avg} ms` : t().timeout;
+    const maxTxt = p.max != null ? ` · max ${Math.round(p.max)}` : "";
+    const lossVal = p.loss ?? 100;
+    const lossCls = lossVal === 0 ? "" : lossVal < 10 ? "loss-warn" : "loss-bad";
+    const lossTxt = ` · <span class="${lossCls}">${lossVal}%</span>`;
+
+    tip.innerHTML = `<span class="muted">${tStr}</span><b>${avgTxt}</b>${maxTxt}${lossTxt}`;
+    const leftPct = Math.max(16, Math.min(84, (xPos / rect.width) * 100));
+    tip.style.left = `${leftPct}%`;
+    tip.classList.add("show");
+  };
+
+  const hide = () => {
+    const meta = chartStore.get(nodeId);
+    if (meta) drawSpline(canvas, meta.series, meta.stroke, -1);
+    tip.classList.remove("show");
+  };
+
+  wrap.addEventListener("pointermove", (e) => update(e.clientX));
+  wrap.addEventListener("pointerdown", (e) => update(e.clientX));
+  wrap.addEventListener("pointerleave", hide);
+  wrap.addEventListener("pointercancel", hide);
+}
+
+function buildTicks(items, type) {
+  const slots = 24;
+  const sliced = items.slice(-slots);
+  const pad = Math.max(0, slots - sliced.length);
+  let html = "";
+  for (let i = 0; i < pad; i++) html += "<span></span>";
+  for (const item of sliced) {
+    const v = item?.v;
+    const tsStr = item?.ts ? fmtTime(item.ts) : "";
+    if (!v) { html += "<span></span>"; continue; }
+    if (type === "loss") {
+      const cls = v.loss == null ? "" : v.loss === 0 ? "ok" : v.loss < 5 ? "warn" : "bad";
+      html += `<span class="${cls}" title="${tsStr} · ${v.loss ?? "--"}%"></span>`;
+    } else {
+      const cls = v.avg == null ? "bad" : v.avg < 200 ? "ok" : v.avg < 320 ? "warn" : "bad";
+      html += `<span class="${cls}" title="${tsStr} · ${v.avg != null ? v.avg + " ms" : t().timeout}"></span>`;
+    }
+  }
+  return html;
+}
+
+function render(data) {
+  latest = data;
+  const L = t();
+  applyStaticLabels();
+
+  document.getElementById("clock").textContent = fmtTime(data.last_updated);
+  document.getElementById("btn-refresh").classList.toggle("spinning", !!data.collecting);
+  document.getElementById("demo-badge").classList.toggle("show", !!data.demo);
+  document.getElementById("foot-right").textContent = L.footRight(data.poll_interval || 60);
+
+  const bLast = data.baseline?.at(-1);
+  const bLabel = esc(data.baseline_label || "Baseline");
+  document.getElementById("baseline-note").innerHTML =
+    bLast && bLast.avg != null
+      ? L.baselineFmt(bLabel, bLast.avg, bLast.loss, maskIP(data.local_ip))
+      : L.baselineWait(bLabel);
+
+  const grid = document.getElementById("grid");
+
+  if (!data.nodes || data.nodes.length === 0) {
+    grid.innerHTML = `
+      <section class="setup-card">
+        <h2>${esc(L.emptyTitle)}</h2>
+        <p>${esc(L.emptyDesc)}</p>
+        <div class="setup-actions">
+          <button class="btn primary" id="btn-empty-setup">${esc(L.btnSetup)}</button>
+        </div>
+      </section>`;
+    document.getElementById("btn-empty-setup").onclick = openSettings;
+    return;
+  }
+
+  const cards = [];
+  const drawJobs = [];
+  const [peakH1, peakH2] = data.peak_hours || [21, 23];
+
+  for (const n of data.nodes) {
+    const samples = n.samples || [];
+    const last = samples.at(-1);
+    const peak = data.peak_summary?.[n.meta.id];
+    const usePeak = mode === "peak";
+
+    const probe = last?.probe || {};
+    const remote = last?.remote || {};
+    const avg = usePeak ? peak?.avg_ms : probe.avg;
+    const max = usePeak ? peak?.max_ms : probe.max;
+    const loss = usePeak ? peak?.avg_loss : probe.loss;
+    const st = stateOf(loss ?? 0, avg, usePeak ? !!peak : samples.length > 0);
+
+    const series = usePeak ? (peak?.samples || []) : samples.slice(-40);
+
+    const uptimeTxt = !n.meta.ssh_enabled
+      ? L.sshOff
+      : remote.uptime_h != null
+        ? L.onlineH(remote.uptime_h)
+        : remote.ssh_ok === false
+          ? L.sshFail
+          : L.sampling;
+
+    const heroKicker = usePeak
+      ? L.peakKicker(peakH1, peakH2, peak?.count || 0)
+      : L.directKicker(n.meta.probe_mode, n.meta.port || 443);
+
+    const ispRowsLat = (data.isp_meta || []).map((m, idx) => {
+      const vals = series.map((s) => ({ ts: s.ts, v: s.remote?.isp?.[m.key] || null }));
+      const cur = usePeak ? peak?.isp?.[m.key]?.avg : remote.isp?.[m.key]?.avg;
+      const lbl = lang === "zh" ? m.label : (m.label_en || m.label);
+      return `
+        <div class="isp-row">
+          <div class="isp-row-top">
+            <span class="tag"><s style="--c:${ISP_PALETTE[idx % ISP_PALETTE.length]}"></s>${esc(lbl)}</span>
+            <b>${cur != null ? cur + " ms" : "--"}</b>
+          </div>
+          <div class="ticks">${buildTicks(vals, "lat")}</div>
+        </div>`;
+    }).join("");
+
+    const ispRowsLoss = (data.isp_meta || []).map((m, idx) => {
+      const vals = series.map((s) => ({ ts: s.ts, v: s.remote?.isp?.[m.key] || null }));
+      const cur = usePeak ? peak?.isp?.[m.key]?.loss : remote.isp?.[m.key]?.loss;
+      const lbl = lang === "zh" ? m.label : (m.label_en || m.label);
+      const color = cur == null ? "var(--ink-3)" : cur === 0 ? "var(--ok)" : cur < 5 ? "var(--warn)" : "var(--bad)";
+      return `
+        <div class="isp-row">
+          <div class="isp-row-top">
+            <span class="tag"><s style="--c:${ISP_PALETTE[idx % ISP_PALETTE.length]}"></s>${esc(lbl)}</span>
+            <b style="color:${color}">${cur != null ? cur.toFixed(1) + "%" : "--"}</b>
+          </div>
+          <div class="ticks">${buildTicks(vals, "loss")}</div>
+        </div>`;
+    }).join("");
+
+    const svcs = Object.entries(remote.services || {}).map(([k, v]) => {
+      const on = v === "active";
+      return `<span class="svc ${on ? "on" : "off"}"><i></i>${esc(k)}</span>`;
+    }).join("");
+
+    const cpu = remote.cpu_pct;
+    const mem = remote.mem_pct;
+    const disk = remote.disk_pct;
+    const barTone = (v) => v == null ? "var(--ink-3)" : v >= 85 ? "var(--bad)" : v >= 65 ? "var(--warn)" : "var(--ok)";
+    const subPart = n.meta.subtitle ? ` · ${esc(n.meta.subtitle)}` : "";
+
+    cards.push(`
+      <article class="vp" data-state="${st}">
+        <div class="vp-head">
+          <div class="vp-title">
+            <span class="dot"></span>
+            <div>
+              <div class="vp-name">${esc(n.meta.name)}</div>
+              <div class="vp-meta">${maskIP(n.meta.host)}${subPart}</div>
+            </div>
+          </div>
+          <span class="pill" title="${esc(remote.error || "")}">${esc(uptimeTxt)}</span>
+        </div>
+
+        <div class="hero">
+          <div>
+            <div class="hero-kicker">${esc(heroKicker)}</div>
+            <div class="hero-num">
+              <strong>${avg != null ? Math.round(avg) : "--"}</strong>
+              <span>ms</span>
+            </div>
+            <div class="hero-sub">${L.peakSub(max != null ? Math.round(max) : "--", loss != null ? loss + "%" : "--")}</div>
+          </div>
+          <div class="chart-wrap" data-wrap="${esc(n.meta.id)}">
+            <div class="chart-tip"></div>
+            <canvas data-node="${esc(n.meta.id)}"></canvas>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div>
+            <div class="m-label"><span>${L.cpu}</span><b>${cpu != null ? cpu + "%" : "--"}</b></div>
+            <div class="bar"><i style="width:${cpu ?? 0}%;--tone:${barTone(cpu)}"></i></div>
+            <div class="m-sub">${L.coresLoad(remote.cores ?? "--", remote.load1 ?? "--")}</div>
+          </div>
+          <div>
+            <div class="m-label"><span>${L.mem}</span><b>${mem != null ? mem + "%" : "--"}</b></div>
+            <div class="bar"><i style="width:${mem ?? 0}%;--tone:${barTone(mem)}"></i></div>
+            <div class="m-sub">${remote.mem_used_gb ?? "--"} / ${remote.mem_total_gb ?? "--"} GB</div>
+          </div>
+          <div>
+            <div class="m-label"><span>${L.disk}</span><b>${disk != null ? disk + "%" : "--"}</b></div>
+            <div class="bar"><i style="width:${disk ?? 0}%;--tone:${barTone(disk)}"></i></div>
+            <div class="m-sub">${remote.disk_used_gb ?? "--"} / ${remote.disk_total_gb ?? "--"} GB</div>
+          </div>
+          <div>
+            <div class="m-label"><span>${L.live}</span><b>${fmtRate(remote.rx_bps)}</b></div>
+            <div class="bar"><i style="width:${remote.rx_bps ? Math.min(100, (remote.rx_bps / 10485760) * 100) : 0}%;--tone:var(--accent)"></i></div>
+            <div class="m-sub">↑ ${fmtRate(remote.tx_bps)}</div>
+          </div>
+        </div>
+
+        <div class="isp-grid">
+          <div class="isp-panel">
+            <div class="isp-head"><span>${L.ispLat}</span><span>${L.samplesUnit(series.length)}</span></div>
+            ${ispRowsLat}
+          </div>
+          <div class="isp-panel">
+            <div class="isp-head"><span>${L.ispLoss}</span><span>${L.samplesUnit(series.length)}</span></div>
+            ${ispRowsLoss}
+          </div>
+        </div>
+
+        <div class="vp-foot">
+          <div class="svc-list">${svcs || `<span class="svc"><i></i>${esc(n.meta.ssh_enabled ? L.waitSsh : L.sshOff)}</span>`}</div>
+          <span>${L.totalTraffic(fmtBytes(remote.rx_bytes), fmtBytes(remote.tx_bytes))}</span>
+        </div>
+      </article>
+    `);
+
+    drawJobs.push({ id: n.meta.id, series, st });
+  }
+
+  grid.innerHTML = cards.join("");
+  for (const job of drawJobs) {
+    const stroke = job.st === "ok" ? "oklch(0.77 0.18 150)" : job.st === "warn" ? "oklch(0.80 0.16 74)" : "oklch(0.67 0.21 25)";
+    chartStore.set(job.id, { series: job.series, stroke });
+    const wrap = document.querySelector(`.chart-wrap[data-wrap="${CSS.escape(job.id)}"]`);
+    const c = wrap?.querySelector("canvas");
+    if (c) drawSpline(c, job.series, stroke, -1);
+    if (wrap) attachChartScrub(wrap, job.id);
+  }
+}
+
+/* ---------- Settings & ~/.ssh/config Setup Modal ---------- */
+async function openSettings() {
+  const L = t();
+  document.getElementById("modal-title").textContent = L.modalTitle;
+  document.getElementById("ssh-import-title").textContent = L.sshImportTitle;
+  document.getElementById("btn-scan-ssh").textContent = L.scanSsh;
+  document.getElementById("global-cfg-title").textContent = L.globalCfg;
+  document.getElementById("lbl-poll").textContent = L.pollSec;
+  document.getElementById("lbl-preset").textContent = L.ispPreset;
+  document.getElementById("lbl-base-host").textContent = L.baseHost;
+  document.getElementById("lbl-bind-ip").textContent = L.bindIp;
+  document.getElementById("nodes-cfg-title").textContent = L.nodesCfg;
+  document.getElementById("btn-add-node").textContent = L.addNode;
+  document.getElementById("btn-cancel-modal").textContent = L.cancel;
+  document.getElementById("btn-save-config").textContent = L.save;
+  document.getElementById("modal-status").textContent = "";
+
+  const res = await fetch("/api/config", { cache: "no-store" });
+  const data = await res.json();
+  editConfig = structuredClone(data.config);
+  ispPresets = data.isp_presets || {};
+
+  document.getElementById("cfg-poll").value = editConfig.poll_interval || 60;
+  document.getElementById("cfg-preset").value = editConfig.isp_preset || "cn-tri";
+  document.getElementById("cfg-base-host").value = editConfig.baseline_target?.host || "1.1.1.1";
+  document.getElementById("cfg-bind-ip").value = editConfig.bind_ip || "";
+
+  const saveBtn = document.getElementById("btn-save-config");
+  saveBtn.disabled = !!data.demo;
+  if (data.demo) {
+    document.getElementById("modal-status").textContent = L.demoReadonly;
+  }
+
+  renderNodesEditor();
+  await scanSshHosts();
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function closeSettings() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+async function scanSshHosts() {
+  const L = t();
+  const list = document.getElementById("ssh-list");
+  try {
+    const res = await fetch("/api/ssh-hosts", { cache: "no-store" });
+    const data = await res.json();
+    sshHosts = data.hosts || [];
+  } catch {
+    sshHosts = [];
+  }
+  if (!sshHosts.length) {
+    list.innerHTML = `<div class="status-msg">${esc(L.sshNone)}</div>`;
+    return;
+  }
+  const existingHosts = new Set((editConfig?.nodes || []).map((n) => n.ssh_host || n.host));
+  list.innerHTML = sshHosts.map((h, idx) => {
+    const added = existingHosts.has(h.ssh_host) || existingHosts.has(h.host);
+    return `
+      <div class="ssh-row">
+        <div><strong>${esc(h.name)}</strong> <code>${esc(h.ssh_user ? h.ssh_user + "@" : "")}${esc(h.host)}:${h.ssh_port}</code></div>
+        <button class="btn sm" data-import-idx="${idx}" ${added ? "disabled" : ""}>${added ? esc(L.addedBtn) : esc(L.addBtn)}</button>
+      </div>`;
+  }).join("");
+
+  list.querySelectorAll("[data-import-idx]").forEach((btn) => {
+    btn.onclick = () => {
+      const h = sshHosts[Number(btn.dataset.importIdx)];
+      if (!h) return;
+      editConfig.nodes.push({
+        id: h.id,
+        name: h.name,
+        subtitle: "",
+        host: h.host,
+        probe_mode: "icmp",
+        port: 443,
+        ssh_enabled: true,
+        ssh_host: h.ssh_host,
+        ssh_user: h.ssh_user || "",
+        ssh_port: h.ssh_port || 22,
+        ssh_key: h.ssh_key || "",
+        ssh_bind_local: false,
+        strict_host_key: "accept-new",
+        quota_gb: 0,
+        check_services: [],
+      });
+      renderNodesEditor();
+      scanSshHosts();
+    };
+  });
+}
+
+function renderNodesEditor() {
+  const L = t();
+  const box = document.getElementById("nodes-editor");
+  const nodes = editConfig?.nodes || [];
+  box.innerHTML = nodes.map((n, idx) => `
+    <div class="node-item" data-idx="${idx}">
+      <div class="node-item-head">
+        <span>#${idx + 1} · ${esc(n.name || n.host || "New Node")}</span>
+        <button class="btn sm danger" data-del="${idx}">${esc(L.remove)}</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>${esc(L.fName)}</label><input data-k="name" value="${esc(n.name)}" /></div>
+        <div class="field"><label>${esc(L.fHost)}</label><input data-k="host" value="${esc(n.host)}" placeholder="203.0.113.10" /></div>
+        <div class="field"><label>${esc(L.fSub)}</label><input data-k="subtitle" value="${esc(n.subtitle)}" placeholder="US West · 1C1G" /></div>
+        <div class="field">
+          <label>${esc(L.fMode)}</label>
+          <select data-k="probe_mode">
+            <option value="icmp" ${n.probe_mode === "icmp" ? "selected" : ""}>ICMP Ping</option>
+            <option value="tcp" ${n.probe_mode === "tcp" ? "selected" : ""}>TCP Connect</option>
+          </select>
+        </div>
+        <div class="field"><label>${esc(L.fPort)}</label><input data-k="port" type="number" value="${n.port || 443}" /></div>
+        <div class="field"><label>${esc(L.fSshUser)}</label><input data-k="ssh_user" value="${esc(n.ssh_user || "")}" placeholder="root" /></div>
+        <div class="field"><label>${esc(L.fSshPort)}</label><input data-k="ssh_port" type="number" value="${n.ssh_port || 22}" /></div>
+        <div class="field"><label>${esc(L.fSvcs)}</label><input data-k="check_services" value="${esc((n.check_services || []).join(", "))}" placeholder="nginx, docker" /></div>
+        <div class="field">
+          <label>${esc(L.fSshEn)}</label>
+          <select data-k="ssh_enabled">
+            <option value="true" ${n.ssh_enabled !== false ? "selected" : ""}>ON</option>
+            <option value="false" ${n.ssh_enabled === false ? "selected" : ""}>OFF</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+  box.querySelectorAll("[data-del]").forEach((btn) => {
+    btn.onclick = () => {
+      editConfig.nodes.splice(Number(btn.dataset.del), 1);
+      renderNodesEditor();
+      scanSshHosts();
+    };
+  });
+
+  box.querySelectorAll(".node-item").forEach((card) => {
+    const idx = Number(card.dataset.idx);
+    card.querySelectorAll("[data-k]").forEach((el) => {
+      el.onchange = () => {
+        const k = el.dataset.k;
+        const val = el.value;
+        if (k === "port" || k === "ssh_port") editConfig.nodes[idx][k] = Number(val) || 22;
+        else if (k === "ssh_enabled") editConfig.nodes[idx][k] = val === "true";
+        else if (k === "check_services") editConfig.nodes[idx][k] = val.split(/[,\s]+/).filter(Boolean);
+        else editConfig.nodes[idx][k] = val.trim();
+      };
+    });
+  });
+}
+
+async function saveSettings() {
+  const L = t();
+  if (!editConfig) return;
+  const preset = document.getElementById("cfg-preset").value;
+  editConfig.poll_interval = Number(document.getElementById("cfg-poll").value) || 60;
+  editConfig.isp_preset = preset;
+  if (ispPresets[preset]) editConfig.isp_targets = ispPresets[preset];
+  editConfig.baseline_target = {
+    label: editConfig.baseline_target?.label || "Baseline",
+    host: document.getElementById("cfg-base-host").value.trim() || "1.1.1.1",
+  };
+  editConfig.bind_ip = document.getElementById("cfg-bind-ip").value.trim();
+
+  const res = await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(editConfig),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById("modal-status").textContent = data.error || "Save failed";
+    return;
+  }
+  document.getElementById("modal-status").textContent = L.saved;
+  setTimeout(() => {
+    closeSettings();
+    load();
+  }, 500);
+}
+
+async function load() {
+  try {
+    const res = await fetch("/api/status", { cache: "no-store" });
+    const data = await res.json();
+    render(data);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+document.getElementById("btn-now").onclick = () => {
+  mode = "now";
+  document.getElementById("btn-now").setAttribute("aria-pressed", "true");
+  document.getElementById("btn-peak").setAttribute("aria-pressed", "false");
+  if (latest) render(latest);
+};
+
+document.getElementById("btn-peak").onclick = () => {
+  mode = "peak";
+  document.getElementById("btn-now").setAttribute("aria-pressed", "false");
+  document.getElementById("btn-peak").setAttribute("aria-pressed", "true");
+  if (latest) render(latest);
+};
+
+document.getElementById("btn-lang").onclick = () => {
+  lang = lang === "zh" ? "en" : "zh";
+  localStorage.setItem("vps-pulse-lang", lang);
+  if (latest) render(latest);
+};
+
+document.getElementById("btn-eye").onclick = () => {
+  showIPs = !showIPs;
+  const btn = document.getElementById("btn-eye");
+  btn.setAttribute("aria-pressed", String(showIPs));
+  btn.style.color = showIPs ? "var(--ink-1)" : "";
+  const icon = document.getElementById("eye-icon");
+  icon.innerHTML = showIPs
+    ? `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`
+    : `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`;
+  if (latest) render(latest);
+};
+
+document.getElementById("btn-settings").onclick = openSettings;
+document.getElementById("btn-close-modal").onclick = closeSettings;
+document.getElementById("btn-cancel-modal").onclick = closeSettings;
+document.getElementById("btn-scan-ssh").onclick = scanSshHosts;
+document.getElementById("btn-save-config").onclick = saveSettings;
+document.getElementById("btn-add-node").onclick = () => {
+  editConfig.nodes.push({
+    id: "",
+    name: "",
+    subtitle: "",
+    host: "",
+    probe_mode: "icmp",
+    port: 443,
+    ssh_enabled: true,
+    ssh_host: "",
+    ssh_user: "root",
+    ssh_port: 22,
+    ssh_key: "",
+    ssh_bind_local: false,
+    strict_host_key: "accept-new",
+    quota_gb: 0,
+    check_services: [],
+  });
+  renderNodesEditor();
+};
+
+document.getElementById("modal-backdrop").onclick = (e) => {
+  if (e.target.id === "modal-backdrop") closeSettings();
+};
+
+document.getElementById("btn-refresh").onclick = async () => {
+  document.getElementById("btn-refresh").classList.add("spinning");
+  await fetch("/api/refresh", { method: "POST" });
+  setTimeout(load, 2000);
+};
+
+window.addEventListener("resize", () => { if (latest) render(latest); });
+
+applyStaticLabels();
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>

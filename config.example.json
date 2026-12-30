@@ -1,0 +1,52 @@
+{
+  "poll_interval": 60,
+  "max_samples": 720,
+  "peak_hours": [21, 23],
+  "baseline_target": {
+    "label": "Cloudflare DNS",
+    "host": "1.1.1.1"
+  },
+  "bind_ip": "",
+  "isp_preset": "cn-tri",
+  "isp_targets": [
+    { "key": "ct", "label": "电信", "label_en": "CT", "host": "202.96.128.86" },
+    { "key": "cu", "label": "联通", "label_en": "CU", "host": "221.5.88.88" },
+    { "key": "cm", "label": "移动", "label_en": "CM", "host": "211.136.192.6" }
+  ],
+  "nodes": [
+    {
+      "id": "us-west-1",
+      "name": "US West Node",
+      "subtitle": "Los Angeles · 1 vCPU · 1 GB",
+      "host": "203.0.113.10",
+      "probe_mode": "icmp",
+      "port": 443,
+      "ssh_enabled": true,
+      "ssh_host": "",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "ssh_bind_local": false,
+      "strict_host_key": "accept-new",
+      "quota_gb": 1000,
+      "check_services": ["nginx", "docker"]
+    },
+    {
+      "id": "jp-tokyo-1",
+      "name": "Tokyo Edge",
+      "subtitle": "Tokyo · 2 vCPU · 2 GB",
+      "host": "198.51.100.20",
+      "probe_mode": "tcp",
+      "port": 443,
+      "ssh_enabled": true,
+      "ssh_host": "",
+      "ssh_user": "ubuntu",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "ssh_bind_local": false,
+      "strict_host_key": "accept-new",
+      "quota_gb": 2000,
+      "check_services": ["caddy"]
+    }
+  ]
+}
